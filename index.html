@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動教學平台 PRO</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366F1;     /* 現代靛藍色 */
+            --primary-hover: #4F46E5;
+            --bg-color: #F1F5F9;    /* 清爽灰藍底色 */
+            --surface: #FFFFFF;
+            --text-main: #1E293B;
+            --text-muted: #64748B;
+            --danger: #EF4444;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --border: #E2E8F0;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* === 專業版頂部導覽列 === */
+        .top-nav {
+            background-color: var(--surface);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            padding: 0 40px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--primary);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .nav-btn:hover {
+            background-color: #EEF2FF;
+            color: var(--primary);
+        }
+
+        .nav-btn.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        /* === 主要內容區 (置中懸浮卡片) === */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .tool-section {
+            display: none;
+            background: var(--surface);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            width: 100%;
+            max-width: 850px;
+            border: 1px solid var(--border);
+            transform: translateY(15px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tool-section.active {
+            display: block;
+            transform: translateY(0);
+            opacity: 1;
+            animation: slideUp 0.5s ease forwards;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* === 標題與輸入框 === */
+        h3 {
+            margin-top: 0;
+            font-size: 1.5rem;
+            color: var(--text-main);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        textarea, input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            box-sizing: border-box;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+            background-color: #F8FAFC;
+        }
+        
+        textarea:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: white;
+        }
+
+        /* === 按鈕設計 === */
+        button.action-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.05rem;
+            font-weight: 700;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        button.action-btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+        }
+
+        button.action-btn:active { transform: translateY(0); }
+
+        /* === 抽籤機特效 === */
+        .result-box {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--primary);
+            text-align: center;
+            margin: 30px 0;
+            min-height: 80px;
+            background: #EEF2FF;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #C7D2FE;
+        }
+
+        /* === 記分板設計 === */
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 15px;
+            background: white;
+            transition: all 0.2s;
+        }
+        .score-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+        .score-name { font-size: 1.3rem; font-weight: 700; }
+        .score-number { font-size: 2rem; font-weight: 900; color: var(--primary); min-width: 60px; text-align: right; display: inline-block; margin-right: 20px;}
+        
+        .score-controls button {
+            padding: 8px 15px; margin-left: 8px; border-radius: 8px; font-size: 1rem;
+        }
+
+        /* === 計時器設計 === */
+        .timer-display {
+            font-size: 7rem;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            margin: 20px 0;
+            font-weight: 900;
+            color: var(--text-main);
+            text-shadow: 2px 2px 0px #E2E8F0;
+        }
+        .timer-controls { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; }
+        .flash-active { animation: flashAlert 0.8s infinite alternate; }
+        @keyframes flashAlert { from { background-color: var(--surface); } to { background-color: #FEE2E2; } }
+
+        /* === 測驗卷卡片設計 === */
+        .quiz-card {
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            background: #F8FAFC;
+        }
+        .quiz-card h4 { margin-top: 0; color: var(--text-main); font-size: 1.15rem; line-height: 1.6; }
+        .options-group label {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            font-weight: 500;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .options-group label:hover { border-color: #C7D2FE; transform: translateX(5px); }
+        .options-group input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary); }
+        .feedback { display: none; margin-top: 15px; padding: 15px; border-radius: 8px; font-weight: 700; }
+        .correct { background: #D1FAE5; color: #065F46; display: block; border-left: 5px solid var(--success); }
+        .incorrect { background: #FEE2E2; color: #991B1B; display: block; border-left: 5px solid var(--danger); }
+        
+        /* 隱藏捲軸但可捲動 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <div class="brand">🚀 Interactive PRO</div>
+        <div class="nav-menu">
+            <button class="nav-btn active" onclick="switchTab('picker')">抽籤系統</button>
+            <button class="nav-btn" onclick="switchTab('scoreboard')">競賽記分</button>
+            <button class="nav-btn" onclick="switchTab('timer')">報告計時</button>
+            <button class="nav-btn" onclick="switchTab('exam')">數位測驗</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="picker" class="tool-section active">
+            <h3>🎲 隨機抽籤系統</h3>
+            <p style="color: var(--text-muted); font-weight: 500;">輸入參與者名單（系統將自動儲存於瀏覽器中）：</p>
+            <textarea id="nameList" rows="6"></textarea>
+            <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                <input type="checkbox" id="excludeDrawn" checked style="transform: scale(1.2); accent-color: var(--primary);"> 
+                <label for="excludeDrawn" style="font-weight: 500;">抽中後將名單移出陣列 (避免重複)</label>
+            </div>
+            <button class="action-btn" onclick="drawName()" style="width: 100%; font-size: 1.2rem; padding: 15px;">啟動抽籤</button>
+            <div id="drawResult" class="result-box">等待開始...</div>
+        </div>
+
+        <div id="scoreboard" class="tool-section">
+            <h3>🏆 互動競賽記分板</h3>
+            <div style="display: flex; gap: 15px; margin-bottom: 30px;">
+                <input type="text" id="newGroupName" placeholder="請輸入新增的小組或學生名稱" style="margin-bottom: 0;">
+                <button class="action-btn" onclick="addGroup()" style="white-space: nowrap;">➕ 新增對象</button>
+                <button class="action-btn" onclick="clearScores()" style="background: var(--text-muted); white-space: nowrap;">↺ 歸零</button>
+            </div>
+            <div id="scoreContainer"></div>
+        </div>
+
+        <div id="timer" class="tool-section">
+            <h3>⏱️ 專業簡報計時器</h3>
+            <div class="timer-controls">
+                <button class="action-btn" onclick="setTimer(3)" style="background: #3B82F6;">03:00</button>
+                <button class="action-btn" onclick="setTimer(5)" style="background: #3B82F6;">05:00</button>
+                <button class="action-btn" onclick="setTimer(10)" style="background: #3B82F6;">10:00</button>
+            </div>
+            <div id="timeDisplay" class="timer-display">00:00</div>
+            <div class="timer-controls" style="margin-top: 30px;">
+                <button class="action-btn" onclick="startTimer()" style="background: var(--success); font-size: 1.2rem; padding: 15px 40px;">▶ 開始</button>
+                <button class="action-btn" onclick="pauseTimer()" style="background: var(--warning); font-size: 1.2rem; padding: 15px 40px;">⏸ 暫停</button>
+                <button class="action-btn" onclick="resetTimer()" style="background: var(--danger); font-size: 1.2rem; padding: 15px 40px;">⏹ 停止</button>
+            </div>
+        </div>
+
+        <div id="exam" class="tool-section">
+            <h3>📝 隨堂測驗評量</h3>
+            <div id="quizForm">
+                <div class="quiz-card">
+                    <h4>Q1. [單選] 關於未來學的框架中，「最有可能發生，基於現有趨勢推測」的未來稱為什麼？</h4>
+                    <div class="options-group">
+                        <label><input type="radio" name="q1" value="A"> A. 潛在未來 (Possible Futures)</label>
+                        <label><input type="radio" name="q1" value="B"> B. 可能未來 (Probable Futures)</label>
+                        <label><input type="radio" name="q1" value="C"> C. 偏好未來 (Desirable Futures)</label>
+                    </div>
+                    <div id="fb-q1" class="feedback"></div>
+                </div>
+
+                <div class="quiz-card">
+                    <h4>Q2. [複選] 在操作相機進行攝影時，下列哪些參數會直接影響照片的「曝光明暗度」？</h4>
+                    <div class="options-group">
+                        <label><input type="checkbox" name="q2" value="A"> A. 光圈 (Aperture)</label>
+                        <label><input type="checkbox" name="q2" value="B"> B. 白平衡 (White Balance)</label>
+                        <label><input type="checkbox" name="q2" value="C"> C. 快門速度 (Shutter Speed)</label>
+                        <label><input type="checkbox" name="q2" value="D"> D. ISO 感光度</label>
+                    </div>
+                    <div id="fb-q2" class="feedback"></div>
+                </div>
+
+                <div class="quiz-card">
+                    <h4>Q3. [是非] 棒球規則中，打者的「好球帶」上下限是固定的絕對高度，不會因為打者的身高而有所改變。</h4>
+                    <div class="options-group">
+                        <label><input type="radio" name="q3" value="T"> ⭕ 是的，高度固定</label>
+                        <label><input type="radio" name="q3" value="F"> ❌ 否，會依打者姿勢調整</label>
+                    </div>
+                    <div id="fb-q3" class="feedback"></div>
+                </div>
+
+                <button class="action-btn" onclick="submitQuiz()" style="width: 100%; font-size: 1.3rem; padding: 18px; margin-top: 10px;">✅ 提交試卷並結算成績</button>
+                <div id="totalScoreResult" style="text-align: center; font-size: 1.8rem; margin-top: 30px; font-weight: 900; color: var(--primary);"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.tool-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        const storageKeyNames = 'classNamesDataPro';
+        const storageKeyScores = 'classScoresDataPro';
+
+        const listArea = document.getElementById('nameList');
+        const defaultNames = "張三\n李四\n王五\n第一組\n第二組";
+        listArea.value = localStorage.getItem(storageKeyNames) || defaultNames;
+        listArea.addEventListener('input', () => { localStorage.setItem(storageKeyNames, listArea.value); });
+
+        let drawInterval;
+        function drawName() {
+            let names = listArea.value.split('\n').filter(n => n.trim() !== '');
+            if (names.length === 0) return alert('名單為空！');
+            
+            const resultBox = document.getElementById('drawResult');
+            const exclude = document.getElementById('excludeDrawn').checked;
+            
+            let counter = 0;
+            clearInterval(drawInterval);
+            drawInterval = setInterval(() => {
+                resultBox.innerText = names[Math.floor(Math.random() * names.length)];
+                counter++;
+                if (counter > 25) { 
+                    clearInterval(drawInterval);
+                    const winnerIndex = Math.floor(Math.random() * names.length);
+                    const winner = names[winnerIndex];
+                    resultBox.innerText = `🎉 ${winner} 🎉`;
+                    if (typeof fireConfetti === 'function') fireConfetti();
+                    
+                    if (exclude) {
+                        names.splice(winnerIndex, 1);
+                        listArea.value = names.join('\n');
+                        localStorage.setItem(storageKeyNames, listArea.value);
+                    }
+                }
+            }, 40);
+        }
+
+        let groups = JSON.parse(localStorage.getItem(storageKeyScores)) || [
+            { name: "第一組", score: 0 }, { name: "第二組", score: 0 }
+        ];
+
+        function saveAndRenderScores() {
+            localStorage.setItem(storageKeyScores, JSON.stringify(groups));
+            const container = document.getElementById('scoreContainer');
+            container.innerHTML = '';
+            const sortedGroups = [...groups].sort((a, b) => b.score - a.score);
+            
+            sortedGroups.forEach(group => {
+                container.innerHTML += `
+                    <div class="score-item">
+                        <span class="score-name">${group.name}</span>
+                        <div class="score-controls">
+                            <span class="score-number">${group.score}</span>
+                            <button class="action-btn" style="background: var(--danger);" onclick="changeScore('${group.name}', -1)">-1</button>
+                            <button class="action-btn" style="background: var(--success);" onclick="changeScore('${group.name}', 1)">+1</button>
+                            <button class="action-btn" style="background: var(--primary);" onclick="changeScore('${group.name}', 5)">+5</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addGroup() {
+            const input = document.getElementById('newGroupName');
+            if (input.value.trim() !== '') {
+                groups.push({ name: input.value.trim(), score: 0 });
+                input.value = '';
+                saveAndRenderScores();
+            }
+        }
+
+        function changeScore(name, amount) {
+            const group = groups.find(g => g.name === name);
+            if (group) {
+                group.score += amount;
+                if (amount > 0 && typeof fireConfetti === 'function') fireConfetti(); 
+                saveAndRenderScores();
+            }
+        }
+
+        function clearScores() {
+            if(confirm('確定要清除所有組別的分數嗎？')) {
+                groups.forEach(g => g.score = 0);
+                saveAndRenderScores();
+            }
+        }
+        saveAndRenderScores(); 
+
+        let timeRemaining = 0;
+        let timerInterval = null;
+        const timerSection = document.getElementById('timer');
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+            const s = (timeRemaining % 60).toString().padStart(2, '0');
+            document.getElementById('timeDisplay').innerText = `${m}:${s}`;
+        }
+
+        function setTimer(minutes) {
+            resetTimer();
+            timeRemaining = minutes * 60;
+            updateTimerDisplay();
+        }
+
+        function startTimer() {
+            if (timerInterval || timeRemaining <= 0) return;
+            timerSection.classList.remove('flash-active');
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                if (timeRemaining <= 0) {
+                    pauseTimer();
+                    timerSection.classList.add('flash-active'); 
+                    alert("⏰ 報告時間已到！");
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() { clearInterval(timerInterval); timerInterval = null; }
+        
+        function resetTimer() {
+            pauseTimer();
+            timeRemaining = 0;
+            updateTimerDisplay();
+            timerSection.classList.remove('flash-active');
+        }
+
+        function submitQuiz() {
+            let totalScore = 0;
+
+            const q1 = document.querySelector('input[name="q1"]:checked');
+            const fb1 = document.getElementById('fb-q1');
+            if (q1 && q1.value === 'B') {
+                fb1.className = 'feedback correct'; fb1.innerHTML = '正確！Probable 指的是基於現狀最可能發生的發展。'; totalScore += 33.3;
+            } else {
+                fb1.className = 'feedback incorrect'; fb1.innerHTML = '錯誤。正確解答為 B (可能未來)。';
+            }
+
+            const q2Checked = Array.from(document.querySelectorAll('input[name="q2"]:checked')).map(cb => cb.value);
+            const fb2 = document.getElementById('fb-q2');
+            const q2Correct = ['A', 'C', 'D'];
+            const isQ2Correct = q2Checked.length === 3 && q2Checked.every(val => q2Correct.includes(val));
+            if (isQ2Correct) {
+                fb2.className = 'feedback correct'; fb2.innerHTML = '完全正確！光圈、快門與 ISO 被稱為曝光三要素。'; totalScore += 33.3;
+            } else {
+                fb2.className = 'feedback incorrect'; fb2.innerHTML = '錯誤。正確解答為 A, C, D。白平衡影響的是色溫。';
+            }
+
+            const q3 = document.querySelector('input[name="q3"]:checked');
+            const fb3 = document.getElementById('fb-q3');
+            if (q3 && q3.value === 'F') {
+                fb3.className = 'feedback correct'; fb3.innerHTML = '正確！好球帶會依據擊球員的自然擊球姿勢調整高度。'; totalScore += 33.4;
+            } else {
+                fb3.className = 'feedback incorrect'; fb3.innerHTML = '錯誤。好球帶會依照打者身高與擊球姿勢而變動。';
+            }
+
+            totalScore = Math.round(totalScore);
+            document.getElementById('totalScoreResult').innerText = `🏆 本次測驗總分：${totalScore} 分`;
+            if (totalScore === 100 && typeof fireConfetti === 'function') fireConfetti();
+        }
+    </script>
+
+    <script>
+        let particles = [];
+        function setup() {
+            let canvas = createCanvas(windowWidth, windowHeight);
+            canvas.position(0, 0);
+            canvas.style('pointer-events', 'none');
+            canvas.style('z-index', '9999');
+            clear(); 
+        }
+        function draw() {
+            clear();
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].show();
+                if (particles[i].finished()) particles.splice(i, 1);
+            }
+        }
+        function fireConfetti() {
+            for (let i = 0; i < 150; i++) particles.push(new Particle(width / 2, height / 2));
+        }
+        class Particle {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                this.vx = random(-10, 10); this.vy = random(-15, -5);
+                this.alpha = 255; this.color = color(random(255), random(255), random(255));
+                this.size = random(8, 15);
+                this.rotation = random(TWO_PI); this.rotSpeed = random(-0.2, 0.2);
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy; this.vy += 0.4; 
+                this.alpha -= 3.5; this.rotation += this.rotSpeed;
+            }
+            show() {
+                push(); translate(this.x, this.y); rotate(this.rotation);
+                noStroke(); fill(this.color.levels[0], this.color.levels[1], this.color.levels[2], this.alpha);
+                rectMode(CENTER); rect(0, 0, this.size, this.size * 0.6); pop();
+            }
+            finished() { return this.alpha < 0; }
+        }
+        function windowResized() { resizeCanvas(windowWidth, windowHeight); }
+    </script>
+</body>
+</html>
